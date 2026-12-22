@@ -26,7 +26,7 @@ class ChromaVectorDBStorage(BaseVectorStorage):
             cosine_threshold = config.get("cosine_better_than_threshold")
             if cosine_threshold is None:
                 raise ValueError(
-                    "cosine_better_than_threshold must be specified in vector_db_storage_cls_kwargs"
+                    "cosine_better_than_threshold must be specified in vector_db_storage_cls_kwargs",
                 )
             self.cosine_better_than_threshold = cosine_threshold
 
@@ -159,23 +159,20 @@ class ChromaVectorDBStorage(BaseVectorStorage):
                 )
 
             return ids
-
         except Exception as e:
             logger.error(f"Error during ChromaDB upsert: {str(e)}")
             raise
 
-    async def query(
-        self, query: str, top_k: int
-    ) -> list[dict[str, Any]]:
+    async def query(self, query: str, top_k: int) -> list[dict[str, Any]]:
         try:
             embedding = await self.embedding_func(
                 [query], _priority=5
             )  # higher priority for query
 
             results = self._collection.query(
-                query_embeddings=embedding.tolist()
-                if not isinstance(embedding, list)
-                else embedding,
+                query_embeddings=(
+                    embedding.tolist() if not isinstance(embedding, list) else embedding
+                ),
                 n_results=top_k * 2,  # Request more results to allow for filtering
                 include=["metadatas", "distances", "documents"],
             )
@@ -196,7 +193,6 @@ class ChromaVectorDBStorage(BaseVectorStorage):
                 for i in range(len(results["ids"][0]))
                 if (1 - results["distances"][0][i]) >= self.cosine_better_than_threshold
             ][:top_k]
-
         except Exception as e:
             logger.error(f"Error during ChromaDB query: {str(e)}")
             raise
@@ -236,12 +232,11 @@ class ChromaVectorDBStorage(BaseVectorStorage):
         try:
             self._collection.delete(ids=ids)
             logger.debug(
-                f"Successfully deleted {len(ids)} vectors from {self.namespace}"
+                f"Successfully deleted {len(ids)} vectors from {self.namespace}",
             )
         except Exception as e:
             logger.error(f"Error while deleting vectors from {self.namespace}: {e}")
             raise
-
         except Exception as e:
             logger.error(f"Error during prefix search in ChromaDB: {str(e)}")
             raise
