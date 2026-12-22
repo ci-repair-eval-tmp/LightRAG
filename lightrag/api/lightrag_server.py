@@ -386,7 +386,8 @@ def create_app(args):
     # Add custom validation error handler for /query/data endpoint
     @app.exception_handler(RequestValidationError)
     async def validation_exception_handler(
-        request: Request, exc: RequestValidationError
+        request: Request,
+        exc: RequestValidationError,
     ):
         # Check if this is a request to /query/data endpoint
         if request.url.path.endswith("/query/data"):
@@ -437,7 +438,9 @@ def create_app(args):
     Path(args.working_dir).mkdir(parents=True, exist_ok=True)
 
     def create_optimized_openai_llm_func(
-        config_cache: LLMConfigCache, args, llm_timeout: int
+        config_cache: LLMConfigCache,
+        args,
+        llm_timeout: int,
     ):
         """Create optimized OpenAI LLM function with pre-processed configuration"""
 
@@ -474,7 +477,9 @@ def create_app(args):
         return optimized_openai_alike_model_complete
 
     def create_optimized_azure_openai_llm_func(
-        config_cache: LLMConfigCache, args, llm_timeout: int
+        config_cache: LLMConfigCache,
+        args,
+        llm_timeout: int,
     ):
         """Create optimized Azure OpenAI LLM function with pre-processed configuration"""
 
@@ -512,7 +517,9 @@ def create_app(args):
         return optimized_azure_openai_model_complete
 
     def create_optimized_gemini_llm_func(
-        config_cache: LLMConfigCache, args, llm_timeout: int
+        config_cache: LLMConfigCache,
+        args,
+        llm_timeout: int,
     ):
         """Create optimized Gemini LLM function with cached configuration"""
 
@@ -598,7 +605,12 @@ def create_app(args):
         return {}
 
     def create_optimized_embedding_function(
-        config_cache: LLMConfigCache, binding, model, host, api_key, args
+        config_cache: LLMConfigCache,
+        binding,
+        model,
+        host,
+        api_key,
+        args,
     ):
         """
         Create optimized embedding function with pre-processed configuration for applicable bindings.
@@ -644,13 +656,20 @@ def create_app(args):
                     from lightrag.llm.jina import jina_embed
 
                     return await jina_embed(
-                        texts, embedding_dim=embedding_dim, base_url=host, api_key=api_key
+                        texts,
+                        embedding_dim=embedding_dim,
+                        base_url=host,
+                        api_key=api_key,
                     )
                 else:  # openai and compatible
                     from lightrag.llm.openai import openai_embed
 
                     return await openai_embed(
-                        texts, model=model, base_url=host, api_key=api_key, embedding_dim=embedding_dim
+                        texts,
+                        model=model,
+                        base_url=host,
+                        api_key=api_key,
+                        embedding_dim=embedding_dim,
                     )
             except ImportError as e:
                 raise Exception(f"Failed to import {binding} embedding: {e}")
@@ -770,7 +789,10 @@ def create_app(args):
                     args.rerank_binding_host = default_base_url
 
         async def server_rerank_func(
-            query: str, documents: list, top_n: int = None, extra_body: dict = None
+            query: str,
+            documents: list,
+            top_n: int = None,
+            extra_body: dict = None,
         ):
             """Server rerank function with configuration from environment variables"""
             return await selected_rerank_func(
@@ -820,7 +842,7 @@ def create_app(args):
             vector_storage=args.vector_storage,
             doc_status_storage=args.doc_status_storage,
             vector_db_storage_cls_kwargs={
-                "cosine_better_than_threshold": args.cosine_threshold
+                "cosine_better_than_threshold": args.cosine_threshold,
             },
             enable_llm_cache_for_entity_extract=args.enable_llm_cache_for_extract,
             enable_llm_cache=args.enable_llm_cache,
@@ -838,13 +860,7 @@ def create_app(args):
         raise
 
     # Add routes
-    app.include_router(
-        create_document_routes(
-            rag,
-            doc_manager,
-            api_key,
-        )
-    )
+    app.include_router(create_document_routes(rag, doc_manager, api_key))
     app.include_router(create_query_routes(rag, api_key, args.top_k))
     app.include_router(create_graph_routes(rag, api_key))
 
@@ -974,7 +990,9 @@ def create_app(args):
                     "doc_status_storage": args.doc_status_storage,
                     "graph_storage": args.graph_storage,
                     "vector_storage": args.vector_storage,
-                    "enable_llm_cache_for_extract": args.enable_llm_cache_for_extract,
+                    "enable_llm_cache_for_extract": (
+                        args.enable_llm_cache_for_extract
+                    ),
                     "enable_llm_cache": args.enable_llm_cache,
                     "workspace": args.workspace,
                     "max_graph_nodes": args.max_graph_nodes,
@@ -1021,9 +1039,7 @@ def create_app(args):
                 )
                 response.headers["Pragma"] = "no-cache"
                 response.headers["Expires"] = "0"
-            elif (
-                "/assets/" in path
-            ):  # Assets (JS, CSS, images, fonts) generated by Vite with hash in filename
+            elif "/assets/" in path:  # Assets (JS, CSS, images, fonts) generated by Vite with hash in filename
                 response.headers["Cache-Control"] = (
                     "public, max-age=31536000, immutable"
                 )
