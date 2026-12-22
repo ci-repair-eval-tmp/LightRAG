@@ -409,7 +409,6 @@ class PostgreSQLDB:
         Migrate data from LIGHTRAG_DOC_CHUNKS to LIGHTRAG_VDB_CHUNKS if specific conditions are met.
         This migration is intended for users who are upgrading and have an older table structure
         where LIGHTRAG_DOC_CHUNKS contained a `content_vector` column.
-
         """
         try:
             # 1. Check if the new table LIGHTRAG_VDB_CHUNKS is empty
@@ -1059,7 +1058,9 @@ class PostgreSQLDB:
 
                         # Create composite index for (workspace, id) columns
                         composite_index_name = f"idx_{table_name.lower()}_workspace_id"
-                        create_composite_index_sql = f"CREATE INDEX {composite_index_name} ON {table_name}(workspace, id)"
+                        create_composite_index_sql = (
+                            f"CREATE INDEX {composite_index_name} ON {table_name}(workspace, id)"
+                        )
                         await self.execute(create_composite_index_sql)
                         logger.info(
                             f"Created composite index {composite_index_name} on table {table_name}"
@@ -1153,7 +1154,9 @@ class PostgreSQLDB:
                 vector_index_exists = await self.query(check_vector_index_sql)
                 if not vector_index_exists:
                     # Only set vector dimension when index doesn't exist
-                    alter_sql = f"ALTER TABLE {k} ALTER COLUMN content_vector TYPE VECTOR({embedding_dim})"
+                    alter_sql = (
+                        f"ALTER TABLE {k} ALTER COLUMN content_vector TYPE VECTOR({embedding_dim})"
+                    )
                     await self.execute(alter_sql)
                     logger.debug(f"Ensured vector dimension for {k}")
 
@@ -1193,7 +1196,9 @@ class PostgreSQLDB:
                 exists = await self.query(check_index_sql)
                 if not exists:
                     # Only set vector dimension when index doesn't exist
-                    alter_sql = f"ALTER TABLE {k} ALTER COLUMN content_vector TYPE VECTOR({embedding_dim})"
+                    alter_sql = (
+                        f"ALTER TABLE {k} ALTER COLUMN content_vector TYPE VECTOR({embedding_dim})"
+                    )
                     await self.execute(alter_sql)
                     logger.debug(f"Ensured vector dimension for {k}")
 
@@ -1766,9 +1771,11 @@ class PGKVStorage(BaseKVStorage):
                     "cache_type": v.get(
                         "cache_type", "extract"
                     ),  # Get cache_type from data
-                    "queryparam": json.dumps(v.get("queryparam"))
-                    if v.get("queryparam")
-                    else None,
+                    "queryparam": (
+                        json.dumps(v.get("queryparam"))
+                        if v.get("queryparam")
+                        else None
+                    ),
                 }
 
                 await self.db.execute(upsert_sql, _data)
@@ -2872,7 +2879,7 @@ class PGGraphStorage(BaseGraphStorage):
                 f"SELECT create_vlabel('{self.graph_name}', 'base');",
                 f"SELECT create_elabel('{self.graph_name}', 'DIRECTED');",
                 # f'CREATE INDEX CONCURRENTLY vertex_p_idx ON {self.graph_name}."_ag_label_vertex" (id)',
-                f'CREATE INDEX CONCURRENTLY vertex_idx_node_id ON {self.graph_name}."_ag_label_vertex" (ag_catalog.agtype_access_operator(properties, \'"entity_id"\'::agtype))',
+                f"CREATE INDEX CONCURRENTLY vertex_idx_node_id ON {self.graph_name}.\"_ag_label_vertex\" (ag_catalog.agtype_access_operator(properties, '\"entity_id\"'::agtype))",
                 # f'CREATE INDEX CONCURRENTLY edge_p_idx ON {self.graph_name}."_ag_label_edge" (id)',
                 f'CREATE INDEX CONCURRENTLY edge_sid_idx ON {self.graph_name}."_ag_label_edge" (start_id)',
                 f'CREATE INDEX CONCURRENTLY edge_eid_idx ON {self.graph_name}."_ag_label_edge" (end_id)',
@@ -2882,7 +2889,7 @@ class PGGraphStorage(BaseGraphStorage):
                 f'CREATE INDEX CONCURRENTLY directed_sid_idx ON {self.graph_name}."DIRECTED" (start_id)',
                 f'CREATE INDEX CONCURRENTLY directed_seid_idx ON {self.graph_name}."DIRECTED" (start_id,end_id)',
                 f'CREATE INDEX CONCURRENTLY entity_p_idx ON {self.graph_name}."base" (id)',
-                f'CREATE INDEX CONCURRENTLY entity_idx_node_id ON {self.graph_name}."base" (ag_catalog.agtype_access_operator(properties, \'"entity_id"\'::agtype))',
+                f"CREATE INDEX CONCURRENTLY entity_idx_node_id ON {self.graph_name}.\"base\" (ag_catalog.agtype_access_operator(properties, '\"entity_id\"'::agtype))",
                 f'CREATE INDEX CONCURRENTLY entity_node_id_gin_idx ON {self.graph_name}."base" using gin(properties)',
                 f'ALTER TABLE {self.graph_name}."DIRECTED" CLUSTER ON directed_sid_idx',
             ]
@@ -3387,7 +3394,11 @@ class PGGraphStorage(BaseGraphStorage):
                 logger.error(f"[{self.workspace}] Error during edge deletion: {str(e)}")
                 raise
 
-    async def get_nodes_batch(self, node_ids: list[str], batch_size: int = 1000) -> dict[str, dict]:
+    async def get_nodes_batch(
+        self,
+        node_ids: list[str],
+        batch_size: int = 1000,
+    ) -> dict[str, dict]:
         """
         Retrieve multiple nodes in one query using UNWIND.
 
@@ -3453,7 +3464,11 @@ class PGGraphStorage(BaseGraphStorage):
 
         return nodes_dict
 
-    async def node_degrees_batch(self, node_ids: list[str], batch_size: int = 500) -> dict[str, int]:
+    async def node_degrees_batch(
+        self,
+        node_ids: list[str],
+        batch_size: int = 500,
+    ) -> dict[str, int]:
         """
         Retrieve the degree for multiple nodes in a single query using UNWIND.
         Calculates the total degree by counting distinct relationships.
@@ -3482,7 +3497,7 @@ class PGGraphStorage(BaseGraphStorage):
         in_degrees = {}
 
         for i in range(0, len(unique_ids), batch_size):
-            batch = unique_ids[i:i + batch_size]
+            batch = unique_ids[i : i + batch_size]
 
             query = f"""
                     WITH input(v, ord) AS (
@@ -3602,7 +3617,7 @@ class PGGraphStorage(BaseGraphStorage):
         edges_dict: dict[tuple[str, str], dict] = {}
 
         for i in range(0, len(uniq_pairs), batch_size):
-            batch = uniq_pairs[i:i + batch_size]
+            batch = uniq_pairs[i : i + batch_size]
 
             pairs = [{"src": p["src"], "tgt": p["tgt"]} for p in batch]
 
@@ -3709,28 +3724,28 @@ class PGGraphStorage(BaseGraphStorage):
         edges_norm: dict[str, list[tuple[str, str]]] = {n: [] for n in unique_ids}
 
         for i in range(0, len(unique_ids), batch_size):
-            batch = unique_ids[i:i + batch_size]
+            batch = unique_ids[i : i + batch_size]
             # Format node IDs for the query
             formatted_ids = ", ".join([f'"{n}"' for n in batch])
 
-            outgoing_query = """SELECT * FROM cypher('%s', $$
+            outgoing_query = (
+                """SELECT * FROM cypher('%s', $$
                          UNWIND [%s] AS node_id
                          MATCH (n:base {entity_id: node_id})
                          OPTIONAL MATCH (n:base)-[]->(connected:base)
                          RETURN node_id, connected.entity_id AS connected_id
-                       $$) AS (node_id text, connected_id text)""" % (
-                self.graph_name,
-                formatted_ids,
+                       $$) AS (node_id text, connected_id text)"""
+                % (self.graph_name, formatted_ids)
             )
 
-            incoming_query = """SELECT * FROM cypher('%s', $$
+            incoming_query = (
+                """SELECT * FROM cypher('%s', $$
                          UNWIND [%s] AS node_id
                          MATCH (n:base {entity_id: node_id})
                          OPTIONAL MATCH (n:base)<-[]-(connected:base)
                          RETURN node_id, connected.entity_id AS connected_id
-                       $$) AS (node_id text, connected_id text)""" % (
-                self.graph_name,
-                formatted_ids,
+                       $$) AS (node_id text, connected_id text)"""
+                % (self.graph_name, formatted_ids)
             )
 
             outgoing_results = await self._query(outgoing_query)
@@ -4325,7 +4340,7 @@ TABLES = {
                     create_time TIMESTAMP(0) DEFAULT CURRENT_TIMESTAMP,
                     update_time TIMESTAMP(0) DEFAULT CURRENT_TIMESTAMP,
 	                CONSTRAINT LIGHTRAG_DOC_FULL_PK PRIMARY KEY (workspace, id)
-                    )"""
+                    )""",
     },
     "LIGHTRAG_DOC_CHUNKS": {
         "ddl": """CREATE TABLE LIGHTRAG_DOC_CHUNKS (
@@ -4340,7 +4355,7 @@ TABLES = {
                     create_time TIMESTAMP(0) DEFAULT CURRENT_TIMESTAMP,
                     update_time TIMESTAMP(0) DEFAULT CURRENT_TIMESTAMP,
 	                CONSTRAINT LIGHTRAG_DOC_CHUNKS_PK PRIMARY KEY (workspace, id)
-                    )"""
+                    )""",
     },
     "LIGHTRAG_VDB_CHUNKS": {
         "ddl": f"""CREATE TABLE LIGHTRAG_VDB_CHUNKS (
@@ -4355,7 +4370,7 @@ TABLES = {
                     create_time TIMESTAMP(0) DEFAULT CURRENT_TIMESTAMP,
                     update_time TIMESTAMP(0) DEFAULT CURRENT_TIMESTAMP,
 	                CONSTRAINT LIGHTRAG_VDB_CHUNKS_PK PRIMARY KEY (workspace, id)
-                    )"""
+                    )""",
     },
     "LIGHTRAG_VDB_ENTITY": {
         "ddl": f"""CREATE TABLE LIGHTRAG_VDB_ENTITY (
@@ -4369,7 +4384,7 @@ TABLES = {
                     chunk_ids VARCHAR(255)[] NULL,
                     file_path TEXT NULL,
 	                CONSTRAINT LIGHTRAG_VDB_ENTITY_PK PRIMARY KEY (workspace, id)
-                    )"""
+                    )""",
     },
     "LIGHTRAG_VDB_RELATION": {
         "ddl": f"""CREATE TABLE LIGHTRAG_VDB_RELATION (
@@ -4384,7 +4399,7 @@ TABLES = {
                     chunk_ids VARCHAR(255)[] NULL,
                     file_path TEXT NULL,
 	                CONSTRAINT LIGHTRAG_VDB_RELATION_PK PRIMARY KEY (workspace, id)
-                    )"""
+                    )""",
     },
     "LIGHTRAG_LLM_CACHE": {
         "ddl": """CREATE TABLE LIGHTRAG_LLM_CACHE (
@@ -4398,7 +4413,7 @@ TABLES = {
                     create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     update_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 	                CONSTRAINT LIGHTRAG_LLM_CACHE_PK PRIMARY KEY (workspace, id)
-                    )"""
+                    )""",
     },
     "LIGHTRAG_DOC_STATUS": {
         "ddl": """CREATE TABLE LIGHTRAG_DOC_STATUS (
@@ -4416,7 +4431,7 @@ TABLES = {
 	               created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 	               updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 	               CONSTRAINT LIGHTRAG_DOC_STATUS_PK PRIMARY KEY (workspace, id)
-	              )"""
+	              )""",
     },
     "LIGHTRAG_FULL_ENTITIES": {
         "ddl": """CREATE TABLE LIGHTRAG_FULL_ENTITIES (
@@ -4427,7 +4442,7 @@ TABLES = {
                     create_time TIMESTAMP(0) DEFAULT CURRENT_TIMESTAMP,
                     update_time TIMESTAMP(0) DEFAULT CURRENT_TIMESTAMP,
                     CONSTRAINT LIGHTRAG_FULL_ENTITIES_PK PRIMARY KEY (workspace, id)
-                    )"""
+                    )""",
     },
     "LIGHTRAG_FULL_RELATIONS": {
         "ddl": """CREATE TABLE LIGHTRAG_FULL_RELATIONS (
@@ -4438,7 +4453,7 @@ TABLES = {
                     create_time TIMESTAMP(0) DEFAULT CURRENT_TIMESTAMP,
                     update_time TIMESTAMP(0) DEFAULT CURRENT_TIMESTAMP,
                     CONSTRAINT LIGHTRAG_FULL_RELATIONS_PK PRIMARY KEY (workspace, id)
-                    )"""
+                    )""",
     },
 }
 
